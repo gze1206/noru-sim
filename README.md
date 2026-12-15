@@ -4,7 +4,7 @@ noru-sim은 noru 생태계의 C# 라이브러리가 함께 쓰는 결정론 시�
 
 ## 상태
 
-noru-sim은 착수 단계다. 코드와 패키지는 아직 없다. 설계 초안은 [docs/design/deterministic-simulation.md](docs/design/deterministic-simulation.md)에 있고, 첫 명세와 ADR은 운영자 승인을 기다린다. 구현은 승인 뒤 시작한다.
+noru-sim은 착수 단계다. 코드와 패키지는 아직 없다. 설계 초안, 첫 명세, ADR 후보는 [#2](https://github.com/gze1206/noru-sim/issues/2)에서 올리고 운영자 승인을 받는다. 승인되어 병합되면 `docs/design/`, `docs/spec/`, `docs/decisions/`에 들어간다. 구현은 승인 뒤 시작한다.
 
 ## 범위
 
@@ -26,11 +26,11 @@ noru-sim은 착수 단계다. 코드와 패키지는 아직 없다. 설계 초�
 
 ## 대상 프레임워크
 
-`Noru.Sim`은 `net11.0;netstandard2.1` 이중 대상이고 동적 코드를 쓰지 않는다. .NET 12가 정식 출시되면 `net12.0`으로 옮긴다. 언어 버전은 현대 대상이 SDK 기본(최신 C#), `netstandard2.1`이 C# 9다. 두 대상의 공개 API는 같다. 내부 구현은 전처리기(`#if`)로 대상별 최적 경로를 둘 수 있고, 같은 시드에 대한 두 대상의 테이프·토큰·결과는 같아야 한다. 이 동치는 시험으로 직접 비교한다. 결정은 ADR 후보 0003에 있다.
+`Noru.Sim`은 `net11.0;netstandard2.1` 이중 대상이고 동적 코드를 쓰지 않는다. .NET 12가 정식 출시되면 `net12.0`으로 옮긴다. 언어 버전은 현대 대상이 SDK 기본(최신 C#), `netstandard2.1`이 C# 9다. 두 대상의 공개 API는 같다. 내부 구현은 전처리기(`#if`)로 대상별 최적 경로를 둘 수 있다. 같은 시드에 대해 두 대상으로 빌드한 엔진이 만드는 테이프와 토큰은 같아야 하고, 이 동치는 시험으로 직접 비교한다. 결정은 #2의 ADR 후보에서 정한다.
 
 ## 빌드와 검증
 
-빌드할 코드가 아직 없다. 첫 구현 이슈에서 솔루션 `Noru.Sim.slnx`를 더한다. 그 뒤의 검증 명령은 `dotnet test Noru.Sim.slnx -c Release`다. 검증 명령은 `.github/noru-harness.json`의 `verify.command`에도 있다.
+빌드할 코드가 아직 없다. `.github/noru-harness.json`의 `verify.command`(`dotnet test Noru.Sim.slnx -c Release`)는 첫 구현 PR이 더할 솔루션을 미리 가리킨다. 그래서 솔루션이 생기기 전에는 이 명령이 실패하고, 그때까지의 문서 PR은 검증 단계를 건너뛰고 그 사실을 PR 본문에 적는다. 첫 구현 PR이 솔루션과 CI를 함께 더한다.
 
 ## 문서
 
@@ -43,7 +43,7 @@ noru-sim은 착수 단계다. 코드와 패키지는 아직 없다. 설계 초�
 
 ## 참고한 프로젝트
 
-noru-sim은 [anomalyco/tear](https://github.com/anomalyco/tear)(MIT)의 구조와 아이디어를 참고한다. tear 코드는 옮기지 않는다. 참고한 문서와 소스의 목록은 설계 문서의 "출처" 절에 있다. tear 코드를 옮기게 되면 MIT 저작권 표시와 허가 문구를 함께 싣는다.
+noru-sim은 [anomalyco/tear](https://github.com/anomalyco/tear)(MIT)의 구조와 아이디어를 참고한다. tear 코드는 옮기지 않는다. 참고한 문서와 소스의 목록(tear `dev` 브랜치 [`86a1528`](https://github.com/anomalyco/tear/tree/86a1528ad6c895945787f10aef2d164fb58bf18c) 기준)은 [#2](https://github.com/gze1206/noru-sim/issues/2)에서 올리는 설계 초안의 "출처" 절에 적는다. tear 코드를 옮기게 되면 MIT 저작권 표시와 허가 문구를 함께 싣는다.
 
 ## 라이선스
 
