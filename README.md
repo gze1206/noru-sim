@@ -43,7 +43,7 @@ noru-sim은 착수 단계다. 코드와 패키지는 아직 없다. 설계 초�
 
 ## 참고한 프로젝트
 
-noru-sim은 [anomalyco/tear](https://github.com/anomalyco/tear)(MIT)의 구조와 아이디어를 참고한다. tear 코드는 옮기지 않는다. 참고한 문서와 소스의 목록은 설계 문서의 "출처" 절에 있다. tear 코드를 옮기게 되면 MIT 저작권 표시와 허가 문구를 함께 싣는다.
+noru-sim은 [anomalyco/tear](https://github.com/anomalyco/tear)(MIT)의 구조와 아이디어를 참고한다. tear 코드는 옮기지 않는다. 참고한 문서와 소스의 목록(tear `dev` 브랜치 [`86a1528`](https://github.com/anomalyco/tear/tree/86a1528ad6c895945787f10aef2d164fb58bf18c) 기준)은 [#2](https://github.com/gze1206/noru-sim/issues/2)에서 올리는 설계 초안의 "출처" 절에 적는다. tear 코드를 옮기게 되면 MIT 저작권 표시와 허가 문구를 함께 싣는다.
 
 ## 라이선스
 
