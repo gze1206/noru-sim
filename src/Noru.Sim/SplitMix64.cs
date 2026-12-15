@@ -18,7 +18,14 @@ namespace Noru.Sim
         /// <summary>다음 64비트 값을 낸다.</summary>
         public ulong NextUInt64()
         {
-            throw new NotImplementedException();
+            unchecked
+            {
+                state += 0x9E3779B97F4A7C15UL;
+                var z = state;
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+                return z ^ (z >> 31);
+            }
         }
 
         /// <summary>
@@ -27,7 +34,14 @@ namespace Noru.Sim
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="n"/>이 0이다.</exception>
         public ulong Below(ulong n)
         {
-            throw new NotImplementedException();
+            if (n == 0) throw new ArgumentOutOfRangeException(nameof(n));
+            if (n == 1) return 0;
+            var threshold = unchecked(0UL - n) % n;
+            while (true)
+            {
+                var x = NextUInt64();
+                if (x >= threshold) return x % n;
+            }
         }
     }
 }
