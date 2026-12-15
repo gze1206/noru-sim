@@ -4,7 +4,7 @@ noru-sim은 noru 생태계의 C# 라이브러리가 함께 쓰는 결정론 시�
 
 ## 상태
 
-noru-sim은 착수 단계다. 코드와 패키지는 아직 없다. 설계 초안은 [docs/design/deterministic-simulation.md](docs/design/deterministic-simulation.md)에 있다. 운영자가 2026-12-15에 1단계 명세 [GH-2](docs/spec/GH-2-pbt-core.md)를 승인하고 ADR [0001](docs/decisions/0001-repository-and-architecture.md)~[0003](docs/decisions/0003-target-frameworks.md)을 채택했다. 구현은 별도 이슈로 시작한다.
+1단계(속성 기반 시험 코어, 명세 [GH-2](docs/spec/GH-2-pbt-core.md))를 구현했다. 패키지는 아직 내지 않는다. 설계 초안은 [docs/design/deterministic-simulation.md](docs/design/deterministic-simulation.md), 재생 토큰의 바이트 배치는 [docs/design/replay-token.md](docs/design/replay-token.md)에 있다. 결정은 ADR [0001](docs/decisions/0001-repository-and-architecture.md)~[0003](docs/decisions/0003-target-frameworks.md)에 있다. 모델 기반 시험과 가상 시계·가상 망은 다음 단계다.
 
 ## 범위
 
@@ -15,12 +15,12 @@ noru-sim은 착수 단계다. 코드와 패키지는 아직 없다. 설계 초�
 | 가상 시계, 가상 데이터그램 망(손실, 중복, 지연, 순서 뒤바뀜) | 실제 소켓, 실제 시계, 스레드 풀 |
 | 같은 시드를 두 번 실행해 첫 차이를 찾는 대조 | 다른 언어 런타임 |
 
-## 계획한 구성
+## 구성
 
 | 구성 요소 | 책임 | 의존 |
 | --- | --- | --- |
-| `Noru.Sim` | 난수, 선택 테이프, 생성기, 축소, 재생 토큰, 모델 시험 엔진, 가상 시계·가상 망 | BCL만 |
-| `Noru.Sim.Xunit`(가칭) | 시험 러너 연결, 실패 저장, 토큰 재생 진입점 | `Noru.Sim`, xUnit |
+| `Noru.Sim` | 난수, 선택 테이프, 생성기, 축소, 재생 토큰. 계획: 모델 시험 엔진, 가상 시계·가상 망 | BCL만 |
+| `Noru.Sim.Xunit` | 시험 러너 연결, 시드 결정, 실패 저장, 토큰 재생 진입점 | `Noru.Sim`, xUnit v3 |
 
 의존은 소비 저장소 → noru-sim 방향만 둔다. noru-sim은 어떤 소비 저장소도 참조하지 않는다. 대상별 어댑터(예: ECS 상태 해시, 직렬화 값 생성기)는 소비 저장소의 시험 프로젝트에 둔다.
 
@@ -28,9 +28,35 @@ noru-sim은 착수 단계다. 코드와 패키지는 아직 없다. 설계 초�
 
 `Noru.Sim`은 `net11.0;netstandard2.1` 이중 대상이고 동적 코드를 쓰지 않는다. .NET 12가 정식 출시되면 `net12.0`으로 옮긴다. 언어 버전은 현대 대상이 SDK 기본(최신 C#), `netstandard2.1`이 C# 9다. 두 대상의 공개 API는 같다. 내부 구현은 전처리기(`#if`)로 대상별 최적 경로를 둘 수 있다. 같은 시드에 대해 두 대상으로 빌드한 엔진이 만드는 테이프와 토큰은 같아야 하고, 이 동치는 시험으로 직접 비교한다. 결정은 [ADR 0003](docs/decisions/0003-target-frameworks.md)에 있다.
 
+## 사용 예
+
+```csharp
+using System.Linq;
+using Noru.Sim;
+using Noru.Sim.Xunit;
+using Xunit;
+
+public class SumTests
+{
+    [Fact]
+    [NoruSimSeed(42)] // 없으면 실행마다 새 시드를 쓴다.
+    public void SumOfSmallList() =>
+        NoruSim.Check(Gen.List(Gen.Int(0, 1000), 50), xs => xs.Sum() < 100);
+}
+```
+
+속성이 실패하면 시험 실패 메시지에 실행 시드와 출처, 최소 입력, 실패 신원, 재생 토큰, 재생 방법이 나온다. 재생은 환경 변수 `NORU_SIM_REPLAY`에 토큰을 두고 그 시험만 실행한다. 시드는 `NORU_SIM_SEED`, 시험 특성 `[NoruSimSeed]`, 운영체제 엔트로피 순서로 정한다. 실패한 토큰은 `NORU_SIM_FAILURES_DIR`(없으면 저장소 루트의 `.noru-sim/failures/`)에 저장하고 다음 실행 때 먼저 재생한다. 이 디렉터리를 버전 관리에 넣을지는 소비 저장소가 정한다.
+
 ## 빌드와 검증
 
-빌드할 코드가 아직 없다. `.github/noru-harness.json`의 `verify.command`(`dotnet test Noru.Sim.slnx -c Release`)는 첫 구현 PR이 더할 솔루션을 미리 가리킨다. 그래서 솔루션이 생기기 전에는 이 명령이 실패하고, 그때까지의 문서 PR은 검증 단계를 건너뛰고 그 사실을 PR 본문에 적는다. 첫 구현 PR이 솔루션과 CI를 함께 더한다.
+.NET 11 SDK(`global.json`)가 필요하다. 검증 명령은 두 가지이고 CI가 둘 다 돌린다.
+
+```sh
+dotnet test Noru.Sim.slnx -c Release
+dotnet test Noru.Sim.slnx -c Release -p:NoruSimTfm=netstandard2.1
+```
+
+두 번째 명령은 `netstandard2.1`로 빌드한 엔진으로 같은 시험을 돌린다. 대상 간 동치 시험은 시험 안에서 고정 속성 묶음(`tests/Noru.Sim.Fixture`)을 대상별로 임시 경로에 따로 빌드하므로 시간이 더 걸린다. 공개 API 기준선은 `src/Noru.Sim/PublicAPI.txt`이고, 공개 API를 바꾸면 `NORU_SIM_UPDATE_API=1`로 시험을 한 번 돌려 기준선을 다시 쓴 뒤 차이를 검토한다.
 
 ## 문서
 
