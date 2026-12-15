@@ -1,7 +1,7 @@
 ---
 number: 0001
 title: '구성: 별도 저장소, C# 네이티브 엔진, 코어 무의존'
-status: proposed # proposed | accepted | rejected | superseded by NNNN
+status: accepted # proposed | accepted | rejected | superseded by NNNN
 date: 2026-12-15
 related: ['#2', 'GH-2']
 ---
@@ -21,7 +21,7 @@ noru 생태계의 C# 라이브러리는 각자 시드 고정 퍼징과 두 번 �
 
 ## 결정
 
-운영자가 2026-12-15에 저장소 위치, 공개 여부, 라이선스를 정했다. 아래 1~2는 그 결정을 적은 것이고, 3~5는 이 ADR이 제안한다.
+운영자가 2026-12-15에 저장소 위치, 공개 여부, 라이선스를 정했고, 같은 날 이 ADR을 채택했다(#2, PR #4).
 
 1. **저장소**: 별도 공개 저장소 `gze1206/noru-sim`.
 2. **라이선스**: `Apache-2.0 OR LicenseRef-Caffeineware`.

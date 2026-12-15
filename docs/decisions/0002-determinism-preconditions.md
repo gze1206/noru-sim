@@ -1,7 +1,7 @@
 ---
 number: 0002
 title: '결정론 전제: 주입한 시간·난수, 한 스레드, 순서 규칙'
-status: proposed # proposed | accepted | rejected | superseded by NNNN
+status: accepted # proposed | accepted | rejected | superseded by NNNN
 date: 2026-12-15
 related: ['#2', 'GH-2']
 ---
@@ -18,6 +18,8 @@ related: ['#2', 'GH-2']
 - **주입과 금지 목록(채택)**: 시간·난수·망을 생성자나 매개변수로 받고, 금지 API를 시험·분석기로 막는다. 대상 코드가 주입 지점을 가져야 한다.
 
 ## 결정
+
+운영자가 2026-12-15에 이 ADR을 채택했다(#2, PR #4).
 
 1. **시간**: 엔진과 대상은 시계를 읽지 않는다. 시간은 정수 틱으로 주입한다. 가상 시계는 하나만 두고, 타이머는 `(만기 틱, 등록 순번)` 순서로 돈다.
 2. **난수**: 엔진은 SplitMix64를 직접 구현해 쓴다. `System.Random`은 쓰지 않는다. 행동, 스케줄, 망, 대상 시드는 서로 다른 스트림에서 뽑는다.

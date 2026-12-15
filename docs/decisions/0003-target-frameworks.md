@@ -1,7 +1,7 @@
 ---
 number: 0003
 title: '대상 프레임워크: net11.0과 netstandard2.1, 같은 공개 API, #if는 성능 경로만'
-status: proposed # proposed | accepted | rejected | superseded by NNNN
+status: accepted # proposed | accepted | rejected | superseded by NNNN
 date: 2026-12-15
 related: ['#2', 'GH-2']
 ---
@@ -19,6 +19,8 @@ related: ['#2', 'GH-2']
 - **두 대상, 대상별 언어 버전, 같은 공개 API(채택)**: 현대 대상은 최신 C#, 호환 하한 대상은 C# 9. 대상별 차이는 내부에만 둔다.
 
 ## 결정
+
+운영자가 2026-12-15에 이 ADR을 채택했다(#2, PR #4).
 
 1. **대상**: `Noru.Sim`은 `net11.0;netstandard2.1`이다. .NET 12가 정식 출시되면 `net11.0`을 `net12.0`으로 바꾼다.
 2. **언어 버전**: 현대 대상은 SDK 기본(최신 C#), `netstandard2.1`은 C# 9.

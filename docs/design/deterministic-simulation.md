@@ -1,6 +1,6 @@
 # 결정론 시뮬레이션·모델 기반 시험 설계 초안
 
-상태: 설계 초안. 명세와 ADR은 이 문서에서 나눠 따로 승인받는다(첫 명세 [GH-2](../spec/GH-2-pbt-core.md), ADR 후보 [0001](../decisions/0001-repository-and-architecture.md)·[0002](../decisions/0002-determinism-preconditions.md)·[0003](../decisions/0003-target-frameworks.md)).
+상태: 설계 초안. 명세와 ADR은 이 문서에서 나눠 따로 승인받는다. 운영자가 2026-12-15에 첫 명세 [GH-2](../spec/GH-2-pbt-core.md)를 승인하고 ADR [0001](../decisions/0001-repository-and-architecture.md)·[0002](../decisions/0002-determinism-preconditions.md)·[0003](../decisions/0003-target-frameworks.md)을 채택했다.
 
 noru-sim은 anomalyco/tear(MIT)의 구조를 참고해 noru 생태계의 C# 라이브러리에 맞는 결정론 시뮬레이션·모델 기반 시험 도구를 만든다. tear를 의존성으로 가져오지 않는다. tear 코드는 옮기지 않고 아이디어와 구조만 참고하므로 고지 의무는 없다. 코드를 옮기게 되면 MIT 저작권 표시와 허가 문구를 함께 싣는다.
 
