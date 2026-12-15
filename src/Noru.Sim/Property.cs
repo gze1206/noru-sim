@@ -141,6 +141,20 @@ namespace Noru.Sim
             return Check(seed, gen, AsBody(predicate), options);
         }
 
+        /// <summary>
+        /// 주어진 테이프를 관대 읽기로 재생해 실패하면 그 테이프에서 축소를 시작한다. 통과하면 <see cref="PropertyOutcome.Passed"/>다.
+        /// 저장한 실패를 다시 돌리거나 축소 시작점을 정해 시험할 때 쓴다.
+        /// </summary>
+        public static PropertyResult<T> ShrinkFrom<T>(IReadOnlyList<Atom> tape, Gen<T> gen, Action<T> body, PropertyOptions? options = null) =>
+            throw new NotImplementedException();
+
+        /// <summary>술어 형태의 <see cref="ShrinkFrom{T}(IReadOnlyList{Atom}, Gen{T}, Action{T}, PropertyOptions)"/>.</summary>
+        public static PropertyResult<T> ShrinkFrom<T>(IReadOnlyList<Atom> tape, Gen<T> gen, Func<T, bool> predicate, PropertyOptions? options = null)
+        {
+            if (predicate == null) throw new ArgumentNullException(nameof(predicate));
+            return ShrinkFrom(tape, gen, AsBody(predicate), options);
+        }
+
         internal static Action<T> AsBody<T>(Func<T, bool> predicate) => value => Assert(predicate(value), "property");
 
         internal static PropertyOptions Validate(PropertyOptions? options)
