@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+
+namespace Noru.Sim
+{
+    /// <summary>속성 실행 설정.</summary>
+    public sealed class PropertyOptions
+    {
+        /// <summary>통과해야 하는 시행 수. 기본 100.</summary>
+        public int Trials { get; set; } = 100;
+
+        /// <summary>축소 후보 실행 수의 상한. 기본 10,000.</summary>
+        public int ShrinkBudget { get; set; } = 10000;
+    }
+
+    /// <summary>속성 실행의 결말.</summary>
+    public enum PropertyOutcome
+    {
+        /// <summary>모든 시행이 통과했다.</summary>
+        Passed,
+
+        /// <summary>속성이 실패했다.</summary>
+        Failed,
+
+        /// <summary>거르기가 입력을 계속 버려 입력을 만들지 못했다.</summary>
+        GenerationFailed,
+
+        /// <summary>시행의 원자 수가 상한을 넘었다.</summary>
+        TapeOverflow,
+
+        /// <summary>엄격 재생에서 테이프 모양이 속성과 맞지 않았다.</summary>
+        ShapeMismatch,
+
+        /// <summary>토큰의 속성 신원이 지금 속성과 다르다.</summary>
+        IdentityMismatch,
+
+        /// <summary>토큰을 디코드할 수 없다.</summary>
+        InvalidToken,
+    }
+
+    /// <summary>실패 하나: 신원, 입력, 테이프, 예외.</summary>
+    /// <typeparam name="T">입력 형식.</typeparam>
+    public sealed class PropertyFailure<T>
+    {
+        internal PropertyFailure(string identity, T input, IReadOnlyList<Atom> tape, Exception exception)
+        {
+            Identity = identity;
+            Input = input;
+            Tape = tape;
+            Exception = exception;
+            InputText = ValueText.Format(input);
+        }
+
+        /// <summary>실패 신원(<c>assert:이름</c> 또는 <c>error:예외 형식</c>).</summary>
+        public string Identity { get; }
+
+        /// <summary>실패한 입력.</summary>
+        public T Input { get; }
+
+        /// <summary>입력을 문화권과 무관하게 적은 문자열.</summary>
+        public string InputText { get; }
+
+        /// <summary>입력을 만든 테이프.</summary>
+        public IReadOnlyList<Atom> Tape { get; }
+
+        /// <summary>속성이 낸 예외.</summary>
+        public Exception Exception { get; }
+    }
+
+    /// <summary>속성 실행 결과.</summary>
+    /// <typeparam name="T">입력 형식.</typeparam>
+    public sealed class PropertyResult<T>
+    {
+        internal PropertyResult(PropertyOutcome outcome, ulong seed, int trialsRun)
+        {
+            Outcome = outcome;
+            Seed = seed;
+            TrialsRun = trialsRun;
+        }
+
+        /// <summary>결말.</summary>
+        public PropertyOutcome Outcome { get; }
+
+        /// <summary>실행 시드.</summary>
+        public ulong Seed { get; }
+
+        /// <summary>돌린 시행 수(버린 입력 제외).</summary>
+        public int TrialsRun { get; }
+
+        /// <summary>목표 실패(축소 결과). 실패가 아니면 <c>null</c>.</summary>
+        public PropertyFailure<T>? Failure { get; internal set; }
+
+        /// <summary>축소 중 만난 다른 신원의 실패. 신원마다 가장 작은 것 하나.</summary>
+        public IReadOnlyList<PropertyFailure<T>> OtherFailures { get; internal set; } = Array.Empty<PropertyFailure<T>>();
+
+        /// <summary>축소 예산을 다 써서 멈췄는지.</summary>
+        public bool ShrinkBudgetExhausted { get; internal set; }
+
+        /// <summary>실행한 축소 후보 수.</summary>
+        public int ShrinkRuns { get; internal set; }
+
+        /// <summary>실패하지 않은 결말(입력 생성 실패, 모양 불일치 등)의 설명.</summary>
+        public string? Diagnostic { get; internal set; }
+    }
+
+    /// <summary>속성 본문에서 이름 붙은 어서션 실패를 낸다.</summary>
+    public sealed class PropertyAssertionException : Exception
+    {
+        /// <summary>어서션 이름으로 예외를 만든다.</summary>
+        public PropertyAssertionException(string name)
+            : base("속성 어서션 실패: " + name)
+        {
+            AssertionName = name;
+        }
+
+        /// <summary>어서션 이름. 실패 신원은 <c>assert:이름</c>이다.</summary>
+        public string AssertionName { get; }
+    }
+
+    /// <summary>속성 실행기.</summary>
+    public static class Property
+    {
+        /// <summary>조건이 거짓이면 <c>assert:name</c> 신원으로 실패한다.</summary>
+        public static void Assert(bool condition, string name)
+        {
+            if (!condition) throw new PropertyAssertionException(name);
+        }
+
+        /// <summary>시드로 속성을 돌린다. 본문이 예외를 던지면 실패다.</summary>
+        public static PropertyResult<T> Check<T>(ulong seed, Gen<T> gen, Action<T> body, PropertyOptions? options = null) =>
+            throw new NotImplementedException();
+
+        /// <summary>시드로 속성을 돌린다. 술어가 거짓이면 <c>assert:property</c> 신원으로 실패한다.</summary>
+        public static PropertyResult<T> Check<T>(ulong seed, Gen<T> gen, Func<T, bool> predicate, PropertyOptions? options = null) =>
+            throw new NotImplementedException();
+    }
+}
