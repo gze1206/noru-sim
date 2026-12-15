@@ -9,8 +9,10 @@ namespace Noru.Sim
     /// </summary>
     internal sealed class Shrinker<T>
     {
-        private static readonly int[] DeleteSizes = { 8, 4, 2, 1 };
-        private const int RedistributeWindow = 8;
+        // 빠른 패스는 짧은 구간과 가까운 원자 쌍만 본다. 빠른 패스가 더 줄이지 못하면 모든 구간 길이와
+        // 모든 원자 쌍을 보는 전수 패스를 돌린다. 그래서 예산 안에서 끝나면 결과는 네 패스 전체에 대한 국소 최소다.
+        private static readonly int[] QuickDeleteSizes = { 8, 4, 2, 1 };
+        private const int QuickRedistributeWindow = 8;
 
         private readonly Gen<T> gen;
         private readonly Action<T> body;
@@ -53,17 +55,28 @@ namespace Noru.Sim
             while (improved && !Exhausted)
             {
                 improved = false;
-                improved |= DeleteSpans();
+                improved |= DeleteSpans(QuickDeleteSizes);
                 improved |= ZeroAtoms();
                 improved |= BinarySearchAtoms();
-                improved |= Redistribute();
+                improved |= Redistribute(QuickRedistributeWindow);
+                if (improved || Exhausted) continue;
+
+                improved |= DeleteSpans(AllSizes(best.Tape.Count));
+                improved |= Redistribute(int.MaxValue);
             }
         }
 
-        private bool DeleteSpans()
+        private static int[] AllSizes(int count)
+        {
+            var sizes = new int[count];
+            for (var i = 0; i < count; i++) sizes[i] = count - i;
+            return sizes;
+        }
+
+        private bool DeleteSpans(int[] sizes)
         {
             var improved = false;
-            foreach (var size in DeleteSizes)
+            foreach (var size in sizes)
             {
                 var i = 0;
                 while (!Exhausted && i + size <= best.Tape.Count)
@@ -117,12 +130,12 @@ namespace Noru.Sim
             return improved;
         }
 
-        private bool Redistribute()
+        private bool Redistribute(int window)
         {
             var improved = false;
             for (var i = 0; !Exhausted && i < best.Tape.Count; i++)
             {
-                for (var j = i + 1; !Exhausted && j < best.Tape.Count && j <= i + RedistributeWindow; j++)
+                for (var j = i + 1; !Exhausted && j < best.Tape.Count && j - i <= window; j++)
                 {
                     var from = best.Tape[i];
                     var to = best.Tape[j];

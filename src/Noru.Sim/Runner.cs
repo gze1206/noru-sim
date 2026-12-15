@@ -68,7 +68,7 @@ namespace Noru.Sim
 
             var tape = choices.Recorded;
             if (choices.Overflowed) return new Trial<T>(TrialStatus.Overflow, input, tape, null);
-            if (choices.ShapeMismatch || (error == null && !rejected && choices.HasUnreadAtoms))
+            if (choices.ShapeMismatch || choices.HasUnreadAtoms)
             {
                 return new Trial<T>(TrialStatus.ShapeMismatch, input, tape, null);
             }

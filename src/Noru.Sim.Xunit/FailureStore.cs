@@ -89,7 +89,24 @@ namespace Noru.Sim.Xunit
             }
         }
 
-        private static object Gate(string path) => Gates.GetOrAdd(Path.GetFullPath(path), _ => new object());
+        private static object Gate(string path)
+        {
+            string key;
+            try
+            {
+                key = Path.GetFullPath(path);
+            }
+            catch (Exception e) when (IsPathFailure(e))
+            {
+                key = path;
+            }
+
+            return Gates.GetOrAdd(key, _ => new object());
+        }
+
+        // 읽기·쓰기 실패와 잘못된 경로는 경고로만 알린다(시험을 실패시키지 않는다).
+        private static bool IsPathFailure(Exception e) =>
+            e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException;
 
         private List<string> Read(string path, PropertyIdentity identity, out bool dirty)
         {
@@ -101,7 +118,7 @@ namespace Noru.Sim.Xunit
                 if (!File.Exists(path)) return tokens;
                 lines = File.ReadAllLines(path, Utf8);
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            catch (Exception e) when (IsPathFailure(e))
             {
                 warn("noru-sim: 실패 저장 파일을 읽을 수 없다(" + path + "): " + e.Message);
                 return tokens;
@@ -156,7 +173,7 @@ namespace Noru.Sim.Xunit
                 File.Move(temp, path, true);
                 temp = null;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            catch (Exception e) when (IsPathFailure(e))
             {
                 warn("noru-sim: 실패 저장 파일을 쓸 수 없어 저장하지 않는다(" + path + "): " + e.Message);
             }
@@ -168,7 +185,7 @@ namespace Noru.Sim.Xunit
                     {
                         File.Delete(temp);
                     }
-                    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                    catch (Exception e) when (IsPathFailure(e))
                     {
                     }
                 }

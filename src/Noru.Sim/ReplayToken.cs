@@ -186,23 +186,39 @@ namespace Noru.Sim
             }
 
             if (2 * count > (ulong)(size - p)) return Fail("TRUNCATED", "선언한 원자 수만큼 바이트가 없다.");
-            var atoms = new Atom[(int)count];
-            for (var i = 0; i < atoms.Length; i++)
+            // 첫 번째 읽기는 할당 없이 모든 원자와 끝을 검사한다. 거부할 입력에는 원자 배열을 만들지 않는다.
+            var tapeStart = p;
+            for (ulong i = 0; i < count; i++)
             {
-                d = ReadUleb(bytes, size, ref p, out var width);
+                d = ReadAtom(bytes, size, ref p, i, out _, out _);
                 if (d != null) return d;
-                d = ReadUleb(bytes, size, ref p, out var value);
-                if (d != null) return d;
-                if (width == 0 || value >= width) return Fail("ATOM", "원자 " + i.ToString(CultureInfo.InvariantCulture) + "의 값이 폭 범위 밖이다.");
-                atoms[i] = new Atom(value, width);
             }
 
             if (p != size) return Fail("TRAILING", "테이프 뒤에 남은 바이트가 있다.");
+            p = tapeStart;
+            var atoms = new Atom[(int)count];
+            for (var i = 0; i < atoms.Length; i++)
+            {
+                ReadAtom(bytes, size, ref p, (ulong)i, out var width, out var value);
+                atoms[i] = new Atom(value, width);
+            }
+
             var identity = new PropertyIdentity(
                 PropertyIdentity.StrictUtf8.GetString(bytes, nameOffset, nameCount),
                 PropertyIdentity.StrictUtf8.GetString(bytes, fileOffset, fileCount),
                 hash);
             token = new ReplayToken(seed, identity, atoms);
+            return null;
+        }
+
+        private static TokenDiagnostic? ReadAtom(byte[] bytes, int size, ref int p, ulong index, out ulong width, out ulong value)
+        {
+            value = 0;
+            var d = ReadUleb(bytes, size, ref p, out width);
+            if (d != null) return d;
+            d = ReadUleb(bytes, size, ref p, out value);
+            if (d != null) return d;
+            if (width == 0 || value >= width) return Fail("ATOM", "원자 " + index.ToString(CultureInfo.InvariantCulture) + "의 값이 폭 범위 밖이다.");
             return null;
         }
 
