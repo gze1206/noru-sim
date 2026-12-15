@@ -22,9 +22,59 @@ public sealed class DeltaCodec
     public PlantedBug Bug { get; }
 
     // 형식: 마스크 바이트(비트 0=A, 1=B, 2=C) 뒤에 바뀐 필드 값(A·B는 4바이트 작은 끝, C는 1바이트).
-    public byte[] Encode(State previous, State current) => throw new NotImplementedException();
+    // 심은 버그: MissingChangedBit는 C의 비트를 빠뜨리고, EqualValueBitSet은 B가 같아도 B 비트를 세우고,
+    // AcceptNonCanonical은 이전과 같은 값을 담은 필드도 받는다.
+    public byte[] Encode(State previous, State current)
+    {
+        var mask = 0;
+        if (previous.A != current.A) mask |= 1;
+        if (previous.B != current.B || Bug == PlantedBug.EqualValueBitSet) mask |= 2;
+        if (previous.C != current.C && Bug != PlantedBug.MissingChangedBit) mask |= 4;
+        var bytes = new List<byte> { (byte)mask };
+        if ((mask & 1) != 0) bytes.AddRange(BitConverter.GetBytes(current.A));
+        if ((mask & 2) != 0) bytes.AddRange(BitConverter.GetBytes(current.B));
+        if ((mask & 4) != 0) bytes.Add(current.C);
+        return bytes.ToArray();
+    }
 
-    public bool TryDecode(State previous, IReadOnlyList<byte> bytes, out State current) => throw new NotImplementedException();
+    public bool TryDecode(State previous, IReadOnlyList<byte> bytes, out State current)
+    {
+        current = previous;
+        if (bytes.Count < 1 || bytes[0] > 7) return false;
+        var mask = bytes[0];
+        var at = 1;
+        int a = previous.A, b = previous.B;
+        var c = previous.C;
+        if ((mask & 1) != 0)
+        {
+            if (!ReadInt(bytes, ref at, out a) || (a == previous.A && Bug != PlantedBug.AcceptNonCanonical)) return false;
+        }
+
+        if ((mask & 2) != 0)
+        {
+            if (!ReadInt(bytes, ref at, out b) || (b == previous.B && Bug != PlantedBug.AcceptNonCanonical)) return false;
+        }
+
+        if ((mask & 4) != 0)
+        {
+            if (at >= bytes.Count) return false;
+            c = bytes[at++];
+            if (c == previous.C && Bug != PlantedBug.AcceptNonCanonical) return false;
+        }
+
+        if (at != bytes.Count) return false;
+        current = new State(a, b, c);
+        return true;
+    }
+
+    private static bool ReadInt(IReadOnlyList<byte> bytes, ref int at, out int value)
+    {
+        value = 0;
+        if (bytes.Count - at < 4) return false;
+        value = bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16) | (bytes[at + 3] << 24);
+        at += 4;
+        return true;
+    }
 }
 
 public class DeltaCodecTests
@@ -120,7 +170,7 @@ public class DeltaCodecTests
     {
         var codec = new DeltaCodec(PlantedBug.EqualValueBitSet);
         AssertCaughtShrunkAndReplayed(MinimalMask, Pairs, MinimalMaskBody(codec), "assert:minimal_mask",
-            "(State { A = 0, B = 0, C = 0 }, State { A = 0, B = 1, C = 0 })");
+            "(State { A = 0, B = 0, C = 0 }, State { A = 0, B = 0, C = 0 })");
     }
 
     // GH-2 AC-12

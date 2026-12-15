@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Noru.Sim
@@ -37,6 +38,16 @@ namespace Noru.Sim
                 case byte[] bytes:
                     builder.Append("0x");
                     foreach (var b in bytes) builder.Append(b.ToString("x2", CultureInfo.InvariantCulture));
+                    return;
+                case ITuple tuple:
+                    builder.Append('(');
+                    for (var i = 0; i < tuple.Length; i++)
+                    {
+                        if (i > 0) builder.Append(", ");
+                        Append(builder, tuple[i], depth + 1);
+                    }
+
+                    builder.Append(')');
                     return;
                 case IFormattable formattable:
                     builder.Append(formattable.ToString(null, CultureInfo.InvariantCulture));
