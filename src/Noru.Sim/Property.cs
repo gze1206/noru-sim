@@ -127,11 +127,28 @@ namespace Noru.Sim
         }
 
         /// <summary>시드로 속성을 돌린다. 본문이 예외를 던지면 실패다.</summary>
-        public static PropertyResult<T> Check<T>(ulong seed, Gen<T> gen, Action<T> body, PropertyOptions? options = null) =>
-            throw new NotImplementedException();
+        public static PropertyResult<T> Check<T>(ulong seed, Gen<T> gen, Action<T> body, PropertyOptions? options = null)
+        {
+            if (gen == null) throw new ArgumentNullException(nameof(gen));
+            if (body == null) throw new ArgumentNullException(nameof(body));
+            return Runner.Run(seed, gen, body, Validate(options));
+        }
 
         /// <summary>시드로 속성을 돌린다. 술어가 거짓이면 <c>assert:property</c> 신원으로 실패한다.</summary>
-        public static PropertyResult<T> Check<T>(ulong seed, Gen<T> gen, Func<T, bool> predicate, PropertyOptions? options = null) =>
-            throw new NotImplementedException();
+        public static PropertyResult<T> Check<T>(ulong seed, Gen<T> gen, Func<T, bool> predicate, PropertyOptions? options = null)
+        {
+            if (predicate == null) throw new ArgumentNullException(nameof(predicate));
+            return Check(seed, gen, AsBody(predicate), options);
+        }
+
+        internal static Action<T> AsBody<T>(Func<T, bool> predicate) => value => Assert(predicate(value), "property");
+
+        internal static PropertyOptions Validate(PropertyOptions? options)
+        {
+            options = options ?? new PropertyOptions();
+            if (options.Trials < 1) throw new ArgumentOutOfRangeException(nameof(options), "Trials는 1 이상이다.");
+            if (options.ShrinkBudget < 0) throw new ArgumentOutOfRangeException(nameof(options), "ShrinkBudget은 0 이상이다.");
+            return options;
+        }
     }
 }

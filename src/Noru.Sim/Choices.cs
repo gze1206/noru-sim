@@ -50,6 +50,17 @@ namespace Noru.Sim
         public ulong Draw(ulong width)
         {
             if (width == 0) throw new ArgumentOutOfRangeException(nameof(width));
+            return DrawCore(width, 0, 0);
+        }
+
+        /// <summary>
+        /// 폭 2 원자 하나를 뽑는다. 무작위 모드에서는 <c>numerator / denominator</c> 확률로 1을 낸다.
+        /// 재생 모드에서는 다른 원자와 똑같이 테이프를 읽는다.
+        /// </summary>
+        internal bool DrawWeighted(ulong numerator, ulong denominator) => DrawCore(2, numerator, denominator) == 1;
+
+        private ulong DrawCore(ulong width, ulong numerator, ulong denominator)
+        {
             if (recorded.Count >= MaxAtoms)
             {
                 Overflowed = true;
@@ -60,7 +71,7 @@ namespace Noru.Sim
             switch (mode)
             {
                 case ChoiceMode.Random:
-                    value = rng.Below(width);
+                    value = denominator == 0 ? rng.Below(width) : (rng.Below(denominator) < numerator ? 1UL : 0UL);
                     break;
                 case ChoiceMode.Strict:
                     if (position >= source!.Length || source[position].Width != width)
