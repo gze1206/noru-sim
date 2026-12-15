@@ -1,0 +1,102 @@
+{
+  "$comment": "noru 하네스 설정. 스킬마다 절을 하나씩 쓴다(issueFlow: gh-issue-flow). 형식은 noru-skills의 docs/design/dev-harness.md 5.1절.",
+  "version": 1,
+  "repo": "gze1206/noru-sim",
+  "issueFlow": {
+    "project": {
+      "owner": "gze1206",
+      "title": "gze1206 개발",
+      "statusField": "Status"
+    },
+    "statuses": {
+      "backlog": "Backlog",
+      "todo": "Todo",
+      "inProgress": "In Progress",
+      "inReview": "In Review",
+      "done": "Done"
+    },
+    "defaultStatus": "todo",
+    "branch": "{type}/gh-{n}-{slug}",
+    "requiredLabelGroups": [
+      "area",
+      "type"
+    ],
+    "labels": [
+      {
+        "name": "area/design",
+        "color": "c5def5",
+        "description": "설계·명세·ADR"
+      },
+      {
+        "name": "area/core",
+        "color": "c5def5",
+        "description": "속성 시험 엔진(난수, 테이프, 생성기, 축소, 재생 토큰)"
+      },
+      {
+        "name": "area/stateful",
+        "color": "c5def5",
+        "description": "모델 시험·가상 시계·가상 망"
+      },
+      {
+        "name": "area/adapter",
+        "color": "c5def5",
+        "description": "시험 러너 연결과 소스 생성기"
+      },
+      {
+        "name": "area/repo",
+        "color": "c5def5",
+        "description": "저장소 공통"
+      },
+      {
+        "name": "type/feature",
+        "color": "a2eeef",
+        "description": "새 기능"
+      },
+      {
+        "name": "type/bug",
+        "color": "d73a4a",
+        "description": "버그 수정"
+      },
+      {
+        "name": "type/chore",
+        "color": "bfd4f2",
+        "description": "설정·문서·잡무"
+      }
+    ]
+  },
+  "verify": {
+    "command": "dotnet test Noru.Sim.slnx -c Release"
+  },
+  "protectedPaths": [
+    "docs/spec/**",
+    "docs/decisions/**",
+    "LICENSE*",
+    "NOTICE"
+  ],
+  "devFlow": {
+    "approval": {
+      "spec": "large",
+      "adr": "user",
+      "merge": "user"
+    },
+    "size": {
+      "smallMaxFiles": 3
+    }
+  },
+  "specAdr": {
+    "path": "docs/spec/GH-{n}-{slug}.md",
+    "decisionsDir": "docs/decisions"
+  },
+  "tddCycle": {
+    "acPattern": "GH-{n} AC-{ac}",
+    "redCommit": true
+  },
+  "independentReview": {
+    "lenses": [
+      "code",
+      "security",
+      "koDocs"
+    ],
+    "maxRounds": 2
+  }
+}
