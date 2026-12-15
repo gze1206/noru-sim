@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Noru.Sim/Noru.Sim.csproj" />
+    <Project Path="src/Noru.Sim.Xunit/Noru.Sim.Xunit.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Noru.Sim.Fixture/Noru.Sim.Fixture.csproj" />
+    <Project Path="tests/Noru.Sim.Tests/Noru.Sim.Tests.csproj" />
+  </Folder>
+</Solution>

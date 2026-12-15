@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 시험이 어느 대상의 엔진을 불렀는지 기록한다. -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>NoruSimTfm</_Parameter1>
+      <_Parameter2>$(NoruSimTfm)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <!-- -p:NoruSimTfm=netstandard2.1이면 그 대상으로 빌드한 엔진을 같은 시험으로 확인한다. -->
+  <ItemGroup Condition="'$(NoruSimTfm)' == ''">
+    <ProjectReference Include="../../src/Noru.Sim/Noru.Sim.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(NoruSimTfm)' != ''">
+    <ProjectReference Include="../../src/Noru.Sim/Noru.Sim.csproj" SetTargetFramework="TargetFramework=$(NoruSimTfm)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Noru.Sim.Xunit/Noru.Sim.Xunit.csproj" />
+  </ItemGroup>
+</Project>

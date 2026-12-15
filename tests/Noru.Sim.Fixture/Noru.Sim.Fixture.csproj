@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 엔진의 프레임워크 간 동치 시험(GH-2 AC-11·17)이 대상별로 빌드해 따로 로드하는 고정 속성 묶음. -->
+  <PropertyGroup>
+    <TargetFrameworks>net11.0;netstandard2.1</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Noru.Sim/Noru.Sim.csproj" />
+  </ItemGroup>
+</Project>
