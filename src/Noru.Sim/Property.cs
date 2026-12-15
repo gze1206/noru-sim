@@ -145,8 +145,13 @@ namespace Noru.Sim
         /// 주어진 테이프를 관대 읽기로 재생해 실패하면 그 테이프에서 축소를 시작한다. 통과하면 <see cref="PropertyOutcome.Passed"/>다.
         /// 저장한 실패를 다시 돌리거나 축소 시작점을 정해 시험할 때 쓴다.
         /// </summary>
-        public static PropertyResult<T> ShrinkFrom<T>(IReadOnlyList<Atom> tape, Gen<T> gen, Action<T> body, PropertyOptions? options = null) =>
-            throw new NotImplementedException();
+        public static PropertyResult<T> ShrinkFrom<T>(IReadOnlyList<Atom> tape, Gen<T> gen, Action<T> body, PropertyOptions? options = null)
+        {
+            if (tape == null) throw new ArgumentNullException(nameof(tape));
+            if (gen == null) throw new ArgumentNullException(nameof(gen));
+            if (body == null) throw new ArgumentNullException(nameof(body));
+            return Runner.ShrinkFrom(0, tape, gen, body, Validate(options));
+        }
 
         /// <summary>술어 형태의 <see cref="ShrinkFrom{T}(IReadOnlyList{Atom}, Gen{T}, Action{T}, PropertyOptions)"/>.</summary>
         public static PropertyResult<T> ShrinkFrom<T>(IReadOnlyList<Atom> tape, Gen<T> gen, Func<T, bool> predicate, PropertyOptions? options = null)

@@ -105,14 +105,48 @@ namespace Noru.Sim
                             Diagnostic = "테이프 넘침: 시행 하나의 원자 수가 " + Choices.MaxAtoms + "을 넘었다.",
                         };
                     default:
-                        return new PropertyResult<T>(PropertyOutcome.Failed, seed, passed + 1)
-                        {
-                            Failure = trial.ToFailure(),
-                        };
+                        return Shrink(seed, passed + 1, gen, body, trial, options);
                 }
             }
 
             return new PropertyResult<T>(PropertyOutcome.Passed, seed, passed);
+        }
+
+        public static PropertyResult<T> ShrinkFrom<T>(ulong seed, IReadOnlyList<Atom> tape, Gen<T> gen, Action<T> body, PropertyOptions options)
+        {
+            var trial = RunTrial(Choices.Lenient(tape), gen, body);
+            switch (trial.Status)
+            {
+                case TrialStatus.Fail:
+                    return Shrink(seed, 1, gen, body, trial, options);
+                case TrialStatus.Overflow:
+                    return new PropertyResult<T>(PropertyOutcome.TapeOverflow, seed, 1)
+                    {
+                        Diagnostic = "테이프 넘침: 시행 하나의 원자 수가 " + Choices.MaxAtoms + "을 넘었다.",
+                    };
+                case TrialStatus.Reject:
+                    return new PropertyResult<T>(PropertyOutcome.GenerationFailed, seed, 0)
+                    {
+                        Diagnostic = "입력 생성 실패: 거르기가 테이프의 입력을 버렸다.",
+                    };
+                default:
+                    return new PropertyResult<T>(PropertyOutcome.Passed, seed, 1);
+            }
+        }
+
+        private static PropertyResult<T> Shrink<T>(ulong seed, int trialsRun, Gen<T> gen, Action<T> body, Trial<T> start, PropertyOptions options)
+        {
+            var shrinker = new Shrinker<T>(gen, body, options.ShrinkBudget, start);
+            shrinker.Run();
+            var others = new PropertyFailure<T>[shrinker.Others.Count];
+            for (var i = 0; i < others.Length; i++) others[i] = shrinker.Others[i].ToFailure();
+            return new PropertyResult<T>(PropertyOutcome.Failed, seed, trialsRun)
+            {
+                Failure = shrinker.Best.ToFailure(),
+                OtherFailures = others,
+                ShrinkRuns = shrinker.Runs,
+                ShrinkBudgetExhausted = shrinker.Exhausted,
+            };
         }
     }
 }
