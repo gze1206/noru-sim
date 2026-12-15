@@ -16,6 +16,7 @@ namespace Noru.Sim
         private readonly List<Atom> recorded = new List<Atom>();
         private SplitMix64 rng;
         private int position;
+        private string? mismatchDetail;
 
         private Choices(ChoiceMode mode, SplitMix64 rng, Atom[]? source)
         {
@@ -41,6 +42,12 @@ namespace Noru.Sim
 
         /// <summary>원자 수 상한을 넘었는지.</summary>
         internal bool Overflowed { get; private set; }
+
+        /// <summary>모양 불일치의 설명.</summary>
+        internal string MismatchDetail =>
+            HasUnreadAtoms && !ShapeMismatch
+                ? "토큰에 읽지 않은 원자 " + (source!.Length - position) + "개가 남았다."
+                : mismatchDetail ?? string.Empty;
 
         /// <summary>엄격 읽기에서 읽지 않고 남은 원자가 있는지.</summary>
         internal bool HasUnreadAtoms => mode == ChoiceMode.Strict && source != null && position < source.Length;
@@ -77,6 +84,9 @@ namespace Noru.Sim
                     if (position >= source!.Length || source[position].Width != width)
                     {
                         ShapeMismatch = true;
+                        mismatchDetail = position >= source.Length
+                            ? "토큰의 원자 " + source.Length + "개를 다 읽은 뒤 원자 " + position + "(폭 " + width + ")을 더 뽑았다."
+                            : "원자 " + position + "의 폭이 토큰은 " + source[position].Width + ", 속성은 " + width + "이다.";
                         throw new ShapeMismatchException(position, width);
                     }
 

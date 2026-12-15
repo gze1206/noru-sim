@@ -249,7 +249,9 @@ public class TokenTests
         payload.AddRange(name);
         Uleb(payload, (ulong)file.Length);
         payload.AddRange(file);
-        payload.AddRange(new byte[16]);
+        var hash = new byte[16];
+        PropertyIdentity.ComputeHash(name, 0, name.Length, file, 0, file.Length, hash, 0);
+        payload.AddRange(hash);
         Uleb(payload, (ulong)atoms);
         for (var i = 0; i < atoms; i++)
         {

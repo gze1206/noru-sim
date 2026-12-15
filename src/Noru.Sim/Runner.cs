@@ -33,7 +33,11 @@ namespace Noru.Sim
 
         public string? Identity { get; }
 
-        public PropertyFailure<T> ToFailure() => new PropertyFailure<T>(Identity!, Input, Tape, Error!);
+        public PropertyFailure<T> ToFailure(ulong seed, PropertyIdentity identity) =>
+            new PropertyFailure<T>(Identity!, Input, Tape, Error!)
+            {
+                Token = ReplayToken.CreateUnchecked(seed, identity, Tape).Encode(),
+            };
     }
 
     internal static class Runner
@@ -75,7 +79,7 @@ namespace Noru.Sim
                 : new Trial<T>(TrialStatus.Fail, input, tape, error);
         }
 
-        public static PropertyResult<T> Run<T>(ulong seed, Gen<T> gen, Action<T> body, PropertyOptions options)
+        public static PropertyResult<T> Run<T>(PropertyIdentity identity, ulong seed, Gen<T> gen, Action<T> body, PropertyOptions options)
         {
             var rng = new SplitMix64(seed);
             var passed = 0;
@@ -105,20 +109,20 @@ namespace Noru.Sim
                             Diagnostic = "테이프 넘침: 시행 하나의 원자 수가 " + Choices.MaxAtoms + "을 넘었다.",
                         };
                     default:
-                        return Shrink(seed, passed + 1, gen, body, trial, options);
+                        return Shrink(identity, seed, passed + 1, gen, body, trial, options);
                 }
             }
 
             return new PropertyResult<T>(PropertyOutcome.Passed, seed, passed);
         }
 
-        public static PropertyResult<T> ShrinkFrom<T>(ulong seed, IReadOnlyList<Atom> tape, Gen<T> gen, Action<T> body, PropertyOptions options)
+        public static PropertyResult<T> ShrinkFrom<T>(PropertyIdentity identity, ulong seed, IReadOnlyList<Atom> tape, Gen<T> gen, Action<T> body, PropertyOptions options)
         {
             var trial = RunTrial(Choices.Lenient(tape), gen, body);
             switch (trial.Status)
             {
                 case TrialStatus.Fail:
-                    return Shrink(seed, 1, gen, body, trial, options);
+                    return Shrink(identity, seed, 1, gen, body, trial, options);
                 case TrialStatus.Overflow:
                     return new PropertyResult<T>(PropertyOutcome.TapeOverflow, seed, 1)
                     {
@@ -134,15 +138,62 @@ namespace Noru.Sim
             }
         }
 
-        private static PropertyResult<T> Shrink<T>(ulong seed, int trialsRun, Gen<T> gen, Action<T> body, Trial<T> start, PropertyOptions options)
+        public static PropertyResult<T> Replay<T>(PropertyIdentity identity, string token, Gen<T> gen, Action<T> body, ReplayMode mode, PropertyOptions options)
+        {
+            if (!ReplayToken.TryDecode(token, out var decoded, out var diagnostic))
+            {
+                return new PropertyResult<T>(PropertyOutcome.InvalidToken, 0, 0)
+                {
+                    Diagnostic = "토큰을 받을 수 없다: " + diagnostic,
+                };
+            }
+
+            if (!decoded!.Identity.Equals(identity))
+            {
+                return new PropertyResult<T>(PropertyOutcome.IdentityMismatch, decoded.Seed, 0)
+                {
+                    Diagnostic = "다른 속성의 토큰이다. 토큰 주인: 이름 '" + decoded.Identity.Name + "', 파일 '" + decoded.Identity.File
+                        + "'. 지금 속성: 이름 '" + identity.Name + "', 파일 '" + identity.File + "'.",
+                };
+            }
+
+            if (mode == ReplayMode.Lenient) return ShrinkFrom(identity, decoded.Seed, decoded.Tape, gen, body, options);
+
+            var choices = Choices.Replay(decoded.Tape);
+            var trial = RunTrial(choices, gen, body);
+            switch (trial.Status)
+            {
+                case TrialStatus.Pass:
+                    return new PropertyResult<T>(PropertyOutcome.Passed, decoded.Seed, 1);
+                case TrialStatus.Fail:
+                    return new PropertyResult<T>(PropertyOutcome.Failed, decoded.Seed, 1) { Failure = trial.ToFailure(decoded.Seed, identity) };
+                case TrialStatus.ShapeMismatch:
+                    return new PropertyResult<T>(PropertyOutcome.ShapeMismatch, decoded.Seed, 1)
+                    {
+                        Diagnostic = "테이프 모양 불일치: " + choices.MismatchDetail,
+                    };
+                case TrialStatus.Reject:
+                    return new PropertyResult<T>(PropertyOutcome.GenerationFailed, decoded.Seed, 0)
+                    {
+                        Diagnostic = "입력 생성 실패: 거르기가 토큰의 입력을 버렸다.",
+                    };
+                default:
+                    return new PropertyResult<T>(PropertyOutcome.TapeOverflow, decoded.Seed, 1)
+                    {
+                        Diagnostic = "테이프 넘침: 시행 하나의 원자 수가 " + Choices.MaxAtoms + "을 넘었다.",
+                    };
+            }
+        }
+
+        private static PropertyResult<T> Shrink<T>(PropertyIdentity identity, ulong seed, int trialsRun, Gen<T> gen, Action<T> body, Trial<T> start, PropertyOptions options)
         {
             var shrinker = new Shrinker<T>(gen, body, options.ShrinkBudget, start);
             shrinker.Run();
             var others = new PropertyFailure<T>[shrinker.Others.Count];
-            for (var i = 0; i < others.Length; i++) others[i] = shrinker.Others[i].ToFailure();
+            for (var i = 0; i < others.Length; i++) others[i] = shrinker.Others[i].ToFailure(seed, identity);
             return new PropertyResult<T>(PropertyOutcome.Failed, seed, trialsRun)
             {
-                Failure = shrinker.Best.ToFailure(),
+                Failure = shrinker.Best.ToFailure(seed, identity),
                 OtherFailures = others,
                 ShrinkRuns = shrinker.Runs,
                 ShrinkBudgetExhausted = shrinker.Exhausted,

@@ -145,7 +145,7 @@ namespace Noru.Sim
             if (identity == null) throw new ArgumentNullException(nameof(identity));
             if (gen == null) throw new ArgumentNullException(nameof(gen));
             if (body == null) throw new ArgumentNullException(nameof(body));
-            return Runner.Run(seed, gen, body, Validate(options));
+            return Runner.Run(identity, seed, gen, body, Validate(options));
         }
 
         /// <summary>시드로 속성을 돌린다. 술어가 거짓이면 <c>assert:property</c> 신원으로 실패한다.</summary>
@@ -165,7 +165,7 @@ namespace Noru.Sim
             if (tape == null) throw new ArgumentNullException(nameof(tape));
             if (gen == null) throw new ArgumentNullException(nameof(gen));
             if (body == null) throw new ArgumentNullException(nameof(body));
-            return Runner.ShrinkFrom(0, tape, gen, body, Validate(options));
+            return Runner.ShrinkFrom(identity, 0, tape, gen, body, Validate(options));
         }
 
         /// <summary>술어 형태의 <see cref="ShrinkFrom{T}(PropertyIdentity, IReadOnlyList{Atom}, Gen{T}, Action{T}, PropertyOptions)"/>.</summary>
@@ -180,8 +180,13 @@ namespace Noru.Sim
         /// <see cref="ReplayMode.Strict"/>는 시행 하나만 돌리고 모양이 맞지 않으면 <see cref="PropertyOutcome.ShapeMismatch"/>다.
         /// <see cref="ReplayMode.Lenient"/>는 관대 읽기로 재생하고 실패하면 축소한다.
         /// </summary>
-        public static PropertyResult<T> Replay<T>(PropertyIdentity identity, string token, Gen<T> gen, Action<T> body, ReplayMode mode = ReplayMode.Strict, PropertyOptions? options = null) =>
-            throw new NotImplementedException();
+        public static PropertyResult<T> Replay<T>(PropertyIdentity identity, string token, Gen<T> gen, Action<T> body, ReplayMode mode = ReplayMode.Strict, PropertyOptions? options = null)
+        {
+            if (identity == null) throw new ArgumentNullException(nameof(identity));
+            if (gen == null) throw new ArgumentNullException(nameof(gen));
+            if (body == null) throw new ArgumentNullException(nameof(body));
+            return Runner.Replay(identity, token, gen, body, mode, Validate(options));
+        }
 
         /// <summary>술어 형태의 <see cref="Replay{T}(PropertyIdentity, string, Gen{T}, Action{T}, ReplayMode, PropertyOptions)"/>.</summary>
         public static PropertyResult<T> Replay<T>(PropertyIdentity identity, string token, Gen<T> gen, Func<T, bool> predicate, ReplayMode mode = ReplayMode.Strict, PropertyOptions? options = null)
