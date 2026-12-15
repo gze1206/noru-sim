@@ -13,6 +13,16 @@ namespace Noru.Sim
         public int ShrinkBudget { get; set; } = 10000;
     }
 
+    /// <summary>토큰 테이프를 읽는 방식.</summary>
+    public enum ReplayMode
+    {
+        /// <summary>엄격 읽기. 사용자가 준 토큰에 쓴다. 원자 수와 폭이 정확히 맞아야 한다.</summary>
+        Strict,
+
+        /// <summary>관대 읽기. 저장한 실패에 쓴다. 실패하면 그 테이프에서 축소한다.</summary>
+        Lenient,
+    }
+
     /// <summary>속성 실행의 결말.</summary>
     public enum PropertyOutcome
     {
@@ -65,6 +75,9 @@ namespace Noru.Sim
 
         /// <summary>속성이 낸 예외.</summary>
         public Exception Exception { get; }
+
+        /// <summary>이 실패를 다시 내는 재생 토큰. 토큰이 길이 상한을 넘으면 <c>null</c>이다.</summary>
+        public string? Token { get; internal set; }
     }
 
     /// <summary>속성 실행 결과.</summary>
@@ -127,37 +140,54 @@ namespace Noru.Sim
         }
 
         /// <summary>시드로 속성을 돌린다. 본문이 예외를 던지면 실패다.</summary>
-        public static PropertyResult<T> Check<T>(ulong seed, Gen<T> gen, Action<T> body, PropertyOptions? options = null)
+        public static PropertyResult<T> Check<T>(PropertyIdentity identity, ulong seed, Gen<T> gen, Action<T> body, PropertyOptions? options = null)
         {
+            if (identity == null) throw new ArgumentNullException(nameof(identity));
             if (gen == null) throw new ArgumentNullException(nameof(gen));
             if (body == null) throw new ArgumentNullException(nameof(body));
             return Runner.Run(seed, gen, body, Validate(options));
         }
 
         /// <summary>시드로 속성을 돌린다. 술어가 거짓이면 <c>assert:property</c> 신원으로 실패한다.</summary>
-        public static PropertyResult<T> Check<T>(ulong seed, Gen<T> gen, Func<T, bool> predicate, PropertyOptions? options = null)
+        public static PropertyResult<T> Check<T>(PropertyIdentity identity, ulong seed, Gen<T> gen, Func<T, bool> predicate, PropertyOptions? options = null)
         {
             if (predicate == null) throw new ArgumentNullException(nameof(predicate));
-            return Check(seed, gen, AsBody(predicate), options);
+            return Check(identity, seed, gen, AsBody(predicate), options);
         }
 
         /// <summary>
         /// 주어진 테이프를 관대 읽기로 재생해 실패하면 그 테이프에서 축소를 시작한다. 통과하면 <see cref="PropertyOutcome.Passed"/>다.
         /// 저장한 실패를 다시 돌리거나 축소 시작점을 정해 시험할 때 쓴다.
         /// </summary>
-        public static PropertyResult<T> ShrinkFrom<T>(IReadOnlyList<Atom> tape, Gen<T> gen, Action<T> body, PropertyOptions? options = null)
+        public static PropertyResult<T> ShrinkFrom<T>(PropertyIdentity identity, IReadOnlyList<Atom> tape, Gen<T> gen, Action<T> body, PropertyOptions? options = null)
         {
+            if (identity == null) throw new ArgumentNullException(nameof(identity));
             if (tape == null) throw new ArgumentNullException(nameof(tape));
             if (gen == null) throw new ArgumentNullException(nameof(gen));
             if (body == null) throw new ArgumentNullException(nameof(body));
             return Runner.ShrinkFrom(0, tape, gen, body, Validate(options));
         }
 
-        /// <summary>술어 형태의 <see cref="ShrinkFrom{T}(IReadOnlyList{Atom}, Gen{T}, Action{T}, PropertyOptions)"/>.</summary>
-        public static PropertyResult<T> ShrinkFrom<T>(IReadOnlyList<Atom> tape, Gen<T> gen, Func<T, bool> predicate, PropertyOptions? options = null)
+        /// <summary>술어 형태의 <see cref="ShrinkFrom{T}(PropertyIdentity, IReadOnlyList{Atom}, Gen{T}, Action{T}, PropertyOptions)"/>.</summary>
+        public static PropertyResult<T> ShrinkFrom<T>(PropertyIdentity identity, IReadOnlyList<Atom> tape, Gen<T> gen, Func<T, bool> predicate, PropertyOptions? options = null)
         {
             if (predicate == null) throw new ArgumentNullException(nameof(predicate));
-            return ShrinkFrom(tape, gen, AsBody(predicate), options);
+            return ShrinkFrom(identity, tape, gen, AsBody(predicate), options);
+        }
+
+        /// <summary>
+        /// 토큰으로 재생한다. 먼저 토큰의 신원을 지금 속성과 대조하고, 다르면 시행 없이 <see cref="PropertyOutcome.IdentityMismatch"/>다.
+        /// <see cref="ReplayMode.Strict"/>는 시행 하나만 돌리고 모양이 맞지 않으면 <see cref="PropertyOutcome.ShapeMismatch"/>다.
+        /// <see cref="ReplayMode.Lenient"/>는 관대 읽기로 재생하고 실패하면 축소한다.
+        /// </summary>
+        public static PropertyResult<T> Replay<T>(PropertyIdentity identity, string token, Gen<T> gen, Action<T> body, ReplayMode mode = ReplayMode.Strict, PropertyOptions? options = null) =>
+            throw new NotImplementedException();
+
+        /// <summary>술어 형태의 <see cref="Replay{T}(PropertyIdentity, string, Gen{T}, Action{T}, ReplayMode, PropertyOptions)"/>.</summary>
+        public static PropertyResult<T> Replay<T>(PropertyIdentity identity, string token, Gen<T> gen, Func<T, bool> predicate, ReplayMode mode = ReplayMode.Strict, PropertyOptions? options = null)
+        {
+            if (predicate == null) throw new ArgumentNullException(nameof(predicate));
+            return Replay(identity, token, gen, AsBody(predicate), mode, options);
         }
 
         internal static Action<T> AsBody<T>(Func<T, bool> predicate) => value => Assert(predicate(value), "property");
