@@ -173,6 +173,19 @@ public sealed class XunitTests : IDisposable
         Assert.NotEmpty(warnings);
     }
 
+    // GH-2 AC-18
+    [Fact]
+    public void InvalidDirectoryPathWarnsAndKeepsPropertyResult()
+    {
+        env[NoruSim.FailuresDirectoryVariable] = Path.Combine(root, "bad\0dir");
+        env[NoruSim.SeedVariable] = "5";
+
+        Host().Check(Id, null, ListGen, SumBelow(int.MaxValue), null);
+        var e = Fails(() => Host().Check(Id, null, ListGen, SumBelow(100), null));
+        Assert.Contains("[100]", e.Message);
+        Assert.NotEmpty(warnings);
+    }
+
     // GH-2 AC-19
     [Fact]
     public void SeedPrecedence()

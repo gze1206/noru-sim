@@ -101,6 +101,19 @@ public class TokenTests
 
     // GH-2 AC-10
     [Fact]
+    public void StrictReplayReportsShapeMismatchEvenWhenBodyFailsOrRejects()
+    {
+        var token = new ReplayToken(1, TestIds.Id, new[] { A(3, 11), A(1, 2) }).Encode()!;
+        var failing = Property.Replay(TestIds.Id, token, Gen.Int(0, 10), _ => throw new InvalidOperationException());
+        Assert.Equal(PropertyOutcome.ShapeMismatch, failing.Outcome);
+        var falsified = Property.Replay(TestIds.Id, token, Gen.Int(0, 10), _ => false);
+        Assert.Equal(PropertyOutcome.ShapeMismatch, falsified.Outcome);
+        var rejected = Property.Replay(TestIds.Id, token, Gen.Int(0, 10).Where(_ => false), _ => true);
+        Assert.Equal(PropertyOutcome.ShapeMismatch, rejected.Outcome);
+    }
+
+    // GH-2 AC-10
+    [Fact]
     public void StrictReplayOfMatchingShapePasses()
     {
         var token = new ReplayToken(1, TestIds.Id, new[] { A(3, 11) }).Encode()!;
@@ -241,7 +254,20 @@ public class TokenTests
         }
     }
 
-    private static string RawToken(byte[] name, byte[] file, int atoms)
+    // GH-2 AC-15
+    [Theory]
+    [InlineData("TRAILING")]
+    [InlineData("ATOM")]
+    public void LargeTapeRejectedLateDoesNotAllocateAtomArray(string code)
+    {
+        var input = RawToken(Encoding.UTF8.GetBytes("p"), Encoding.UTF8.GetBytes("f"), Choices.MaxAtoms, code == "TRAILING", code == "ATOM");
+        Check(input, out _, out _);
+        Check(input, out var ok, out var diagnostic);
+        Assert.False(ok);
+        Assert.Equal(code, diagnostic!.Code);
+    }
+
+    private static string RawToken(byte[] name, byte[] file, int atoms, bool trailing = false, bool badLastAtom = false)
     {
         var payload = new List<byte>(Encoding.ASCII.GetBytes("NSIM")) { 1, 0 };
         payload.AddRange(new byte[8]);
@@ -255,9 +281,11 @@ public class TokenTests
         Uleb(payload, (ulong)atoms);
         for (var i = 0; i < atoms; i++)
         {
-            payload.Add(1);
+            payload.Add(badLastAtom && i == atoms - 1 ? (byte)0 : (byte)1);
             payload.Add(0);
         }
+
+        if (trailing) payload.Add(0);
 
         var bytes = payload.ToArray();
         var crc = Crc32C.Compute(bytes, 0, bytes.Length);
