@@ -1,0 +1,103 @@
+type struct Noru.Sim.Atom : System.IEquatable`1[Noru.Sim.Atom]
+  Boolean Equals(Noru.Sim.Atom)
+  Boolean Equals(System.Object)
+  Int32 GetHashCode()
+  System.String ToString()
+  UInt64 Value { get; }
+  UInt64 Width { get; }
+  Void .ctor(UInt64, UInt64)
+type sealed class Noru.Sim.Choices
+  System.Collections.Generic.IReadOnlyList`1[Noru.Sim.Atom] Recorded { get; }
+  UInt64 Draw(UInt64)
+  const System.Int32 MaxAtoms = 16384
+  static Noru.Sim.Choices FromSeed(UInt64)
+  static Noru.Sim.Choices Replay(System.Collections.Generic.IReadOnlyList`1[Noru.Sim.Atom])
+type static class Noru.Sim.Gen
+  static Noru.Sim.Gen`1[System.Boolean] Bool()
+  static Noru.Sim.Gen`1[System.Byte[]] Bytes(Int32)
+  static Noru.Sim.Gen`1[System.Collections.Generic.IReadOnlyList`1[T]] List[T](Noru.Sim.Gen`1[T], Int32)
+  static Noru.Sim.Gen`1[System.Int32] Int(Int32, Int32)
+  static Noru.Sim.Gen`1[System.Int64] Long(Int64, Int64)
+  static Noru.Sim.Gen`1[T] Constant[T](T)
+  static Noru.Sim.Gen`1[T] Create[T](System.Func`2[Noru.Sim.Choices,T])
+  static Noru.Sim.Gen`1[T] OneOf[T](Noru.Sim.Gen`1[T][])
+type sealed class Noru.Sim.Gen`1
+  Noru.Sim.Gen`1[TResult] SelectMany[TMiddle,TResult](System.Func`2[T,Noru.Sim.Gen`1[TMiddle]], System.Func`3[T,TMiddle,TResult])
+  Noru.Sim.Gen`1[TResult] SelectMany[TResult](System.Func`2[T,Noru.Sim.Gen`1[TResult]])
+  Noru.Sim.Gen`1[TResult] Select[TResult](System.Func`2[T,TResult])
+  Noru.Sim.Gen`1[T] Where(System.Func`2[T,System.Boolean])
+  T Generate(Noru.Sim.Choices)
+type static class Noru.Sim.Property
+  static Noru.Sim.PropertyResult`1[T] Check[T](Noru.Sim.PropertyIdentity, UInt64, Noru.Sim.Gen`1[T], System.Action`1[T], Noru.Sim.PropertyOptions)
+  static Noru.Sim.PropertyResult`1[T] Check[T](Noru.Sim.PropertyIdentity, UInt64, Noru.Sim.Gen`1[T], System.Func`2[T,System.Boolean], Noru.Sim.PropertyOptions)
+  static Noru.Sim.PropertyResult`1[T] Replay[T](Noru.Sim.PropertyIdentity, System.String, Noru.Sim.Gen`1[T], System.Action`1[T], Noru.Sim.ReplayMode, Noru.Sim.PropertyOptions)
+  static Noru.Sim.PropertyResult`1[T] Replay[T](Noru.Sim.PropertyIdentity, System.String, Noru.Sim.Gen`1[T], System.Func`2[T,System.Boolean], Noru.Sim.ReplayMode, Noru.Sim.PropertyOptions)
+  static Noru.Sim.PropertyResult`1[T] ShrinkFrom[T](Noru.Sim.PropertyIdentity, System.Collections.Generic.IReadOnlyList`1[Noru.Sim.Atom], Noru.Sim.Gen`1[T], System.Action`1[T], Noru.Sim.PropertyOptions)
+  static Noru.Sim.PropertyResult`1[T] ShrinkFrom[T](Noru.Sim.PropertyIdentity, System.Collections.Generic.IReadOnlyList`1[Noru.Sim.Atom], Noru.Sim.Gen`1[T], System.Func`2[T,System.Boolean], Noru.Sim.PropertyOptions)
+  static Void Assert(Boolean, System.String)
+type sealed class Noru.Sim.PropertyAssertionException : System.Exception, System.Runtime.Serialization.ISerializable
+  System.String AssertionName { get; }
+  Void .ctor(System.String)
+type sealed class Noru.Sim.PropertyFailure`1
+  System.Collections.Generic.IReadOnlyList`1[Noru.Sim.Atom] Tape { get; }
+  System.Exception Exception { get; }
+  System.String Identity { get; }
+  System.String InputText { get; }
+  System.String Token { get; }
+  T Input { get; }
+type sealed class Noru.Sim.PropertyIdentity : System.IEquatable`1[Noru.Sim.PropertyIdentity]
+  Boolean Equals(Noru.Sim.PropertyIdentity)
+  Boolean Equals(System.Object)
+  Int32 GetHashCode()
+  System.String File { get; }
+  System.String HashHex { get; }
+  System.String Name { get; }
+  System.String ToString()
+  Void .ctor(System.String, System.String)
+  const System.Int32 MaxPartBytes = 1024
+type sealed class Noru.Sim.PropertyOptions
+  Int32 ShrinkBudget { get; set; }
+  Int32 Trials { get; set; }
+  Void .ctor()
+type enum Noru.Sim.PropertyOutcome : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
+  System.Int32 value__
+  const Noru.Sim.PropertyOutcome Failed = 1
+  const Noru.Sim.PropertyOutcome GenerationFailed = 2
+  const Noru.Sim.PropertyOutcome IdentityMismatch = 5
+  const Noru.Sim.PropertyOutcome InvalidToken = 6
+  const Noru.Sim.PropertyOutcome Passed = 0
+  const Noru.Sim.PropertyOutcome ShapeMismatch = 4
+  const Noru.Sim.PropertyOutcome TapeOverflow = 3
+type sealed class Noru.Sim.PropertyResult`1
+  Boolean ShrinkBudgetExhausted { get; }
+  Int32 ShrinkRuns { get; }
+  Int32 TrialsRun { get; }
+  Noru.Sim.PropertyFailure`1[T] Failure { get; }
+  Noru.Sim.PropertyOutcome Outcome { get; }
+  System.Collections.Generic.IReadOnlyList`1[Noru.Sim.PropertyFailure`1[T]] OtherFailures { get; }
+  System.String Diagnostic { get; }
+  UInt64 Seed { get; }
+type enum Noru.Sim.ReplayMode : System.IComparable, System.IConvertible, System.IFormattable, System.ISpanFormattable
+  System.Int32 value__
+  const Noru.Sim.ReplayMode Lenient = 1
+  const Noru.Sim.ReplayMode Strict = 0
+type sealed class Noru.Sim.ReplayToken
+  Noru.Sim.PropertyIdentity Identity { get; }
+  System.Collections.Generic.IReadOnlyList`1[Noru.Sim.Atom] Tape { get; }
+  System.String Encode()
+  System.String ToString()
+  UInt64 Seed { get; }
+  Void .ctor(UInt64, Noru.Sim.PropertyIdentity, System.Collections.Generic.IReadOnlyList`1[Noru.Sim.Atom])
+  const System.Int32 MaxLength = 65536
+  const System.String Prefix = nsim1_
+  static Boolean TryDecode(System.String, Noru.Sim.ReplayToken ByRef, Noru.Sim.TokenDiagnostic ByRef)
+type sealed class Noru.Sim.ShapeMismatchException : System.Exception, System.Runtime.Serialization.ISerializable
+type struct Noru.Sim.SplitMix64
+  UInt64 Below(UInt64)
+  UInt64 NextUInt64()
+  Void .ctor(UInt64)
+type sealed class Noru.Sim.TapeOverflowException : System.Exception, System.Runtime.Serialization.ISerializable
+type sealed class Noru.Sim.TokenDiagnostic
+  System.String Code { get; }
+  System.String Message { get; }
+  System.String ToString()
