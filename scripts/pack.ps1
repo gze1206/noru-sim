@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 foreach ($name in @('Noru.Sim', 'Noru.Sim.Xunit')) {
-    dotnet pack (Join-Path $root "src/$name/$name.csproj") -c Release -o $OutputDirectory "-p:PackageVersion=$Version" "-p:Version=$Version"
+    dotnet pack (Join-Path $root "src/$name/$name.csproj") -c Release -o $OutputDirectory "-p:PackageVersion=$Version" "-p:Version=$Version" "-p:ContinuousIntegrationBuild=true" "-p:DebugType=portable"
     if ($LASTEXITCODE -ne 0) { throw "패키지 생성 실패: $name" }
     $package = Join-Path $OutputDirectory "$name.$Version.nupkg"
     if (!(Test-Path -LiteralPath $package)) { throw "패키지 없음: $name" }

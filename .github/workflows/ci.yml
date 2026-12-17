@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - name: 패키지 경로 실패 사례
+        run: python scripts/test-package-paths.py
       - name: 패키지 경로 검증
         shell: pwsh
         run: ./scripts/test-pack.ps1
