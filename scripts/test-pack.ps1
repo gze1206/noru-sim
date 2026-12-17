@@ -16,6 +16,21 @@ try {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip = [IO.Compression.ZipFile]::OpenRead($package)
         try {
+            # GH-11 AC-1
+            foreach ($file in $zip.Entries) {
+                if ($file.FullName -notmatch '\.(dll|pdb|nuspec)$') { continue }
+                $stream = $file.Open()
+                try {
+                    $memory = [IO.MemoryStream]::new()
+                    try { $stream.CopyTo($memory); $bytes = $memory.ToArray() } finally { $memory.Dispose() }
+                } finally { $stream.Dispose() }
+                foreach ($encoding in @([Text.Encoding]::UTF8, [Text.Encoding]::Unicode)) {
+                    $text = $encoding.GetString($bytes)
+                    if ($text -match '(?i)(/home/|/Users/|[a-z]:[\\/]Users[\\/])') {
+                        throw "홈 경로 발견: $name $($file.FullName)"
+                    }
+                }
+            }
             $entries = $zip.Entries.FullName
             foreach ($license in @('LICENSE', 'LICENSE-CAFFEINEWARE', 'NOTICE')) { if ($entries -notcontains $license) { throw "라이선스 누락: $license" } }
             if ($entries -notcontains "lib/net11.0/$name.dll") { throw "net11.0 누락: $name" }
