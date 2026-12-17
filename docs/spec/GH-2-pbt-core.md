@@ -1,7 +1,7 @@
 ---
 issue: GH-2
 title: '1단계: 속성 기반 시험 코어(난수, 선택 테이프, 생성기, 축소, 재생 토큰)'
-status: approved # draft | approved | in-progress | done
+status: done # draft | approved | in-progress | done
 decisions: [0001, 0002, 0003] # 관련 ADR 번호
 ---
 
