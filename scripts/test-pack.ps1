@@ -17,6 +17,7 @@ try {
         $zip = [IO.Compression.ZipFile]::OpenRead($package)
         try {
             # GH-11 AC-1
+            # GH-11 AC-2
             foreach ($file in $zip.Entries) {
                 if ($file.FullName -notmatch '\.(dll|pdb|nuspec)$') { continue }
                 $stream = $file.Open()
