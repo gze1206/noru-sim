@@ -1,7 +1,7 @@
 ---
 issue: GH-11
 title: '패키지에서 빌드 머신 홈 경로를 제거한다'
-status: in-progress
+status: done
 decisions: []
 ---
 
