@@ -3,7 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>Noru.Sim.Xunit</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
     <Description>Noru.Sim의 xUnit 연결. 시드 결정, 실패 저장, 토큰 재생을 맡는다.</Description>
   </PropertyGroup>
   <ItemGroup>

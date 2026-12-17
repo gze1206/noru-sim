@@ -5,7 +5,7 @@
     <TargetFrameworks Condition="'$(NoruSimTfm)' != ''">$(NoruSimTfm)</TargetFrameworks>
     <RootNamespace>Noru.Sim</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <IsPackable>false</IsPackable>
+    <IsPackable>true</IsPackable>
     <Description>결정론 시뮬레이션·속성 기반 시험 엔진. I/O를 쓰지 않는다.</Description>
   </PropertyGroup>
   <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">

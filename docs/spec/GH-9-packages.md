@@ -2,7 +2,7 @@
 issue: GH-9
 title: 'noru-sim 패키지와 수동 Release 절차'
 status: in-progress
-decisions: [0001]
+decisions: []
 ---
 
 # GH-9 — noru-sim 패키지와 수동 Release 절차
