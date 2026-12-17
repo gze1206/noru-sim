@@ -1,4 +1,6 @@
-# GH-9 AC-1, AC-2, AC-3, AC-5
+# GH-9 AC-1
+# GH-9 AC-2
+# GH-9 AC-3, AC-5
 param([string]$Version = '0.1.0')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
