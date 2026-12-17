@@ -13,6 +13,9 @@ try {
         if (!(Test-Path $package)) { throw "패키지 없음: $name" }
         $expected = (Get-Content "$package.sha256" -Raw).Trim().Split(' ')[0]
         if ((Get-FileHash $package -Algorithm SHA256).Hash -ne $expected) { throw "해시 불일치: $name" }
+        # GH-11 AC-1
+        # GH-11 AC-2
+        & (Join-Path $PSScriptRoot 'check-package-paths.ps1') -Package $package
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip = [IO.Compression.ZipFile]::OpenRead($package)
         try {
